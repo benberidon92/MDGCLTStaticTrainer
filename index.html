@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Glass Doctor Trainer (Static)</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    #chat { border: 1px solid #ccc; padding: 10px; height: 400px; overflow-y: auto; margin-bottom:10px; }
+    button { margin: 5px; padding: 10px; }
+  </style>
+</head>
+<body>
+  <h2>Glass Doctor Adaptive Trainer</h2>
+  <label>Scenario: 
+    <select id="scenario">
+      <option value="residential">Residential</option>
+      <option value="auto_cash">Auto - Cash</option>
+      <option value="auto_insurance">Auto - Insurance</option>
+    </select>
+  </label>
+  <label>Difficulty: 
+    <select id="difficulty">
+      <option value="easy">Easy</option>
+      <option value="moderate">Moderate</option>
+      <option value="difficult">Difficult</option>
+    </select>
+  </label>
+  <br>
+  <button onclick="startRoleplay()">Begin Roleplay</button>
+  <button onclick="startListening()">🎤 Speak</button>
+  <button onclick="exportCSV()">📊 Export Results</button>
+
+  <div id="chat"></div>
+
+  <script>
+    let scenarios = {};
+    let currentScenario = [];
+    let currentIndex = 0;
+    let repResponses = [];
+    let results = [];
+    const chatBox = document.getElementById("chat");
+
+    const recognition = new(window.SpeechRecognition||window.webkitSpeechRecognition)();
+    recognition.lang="en-US";
+    recognition.interimResults=false;
+    recognition.onresult=(event)=>{
+      const transcript=event.results[0][0].transcript;
+      addMessage("Rep", transcript);
+      repResponses.push(transcript);
+      nextLine();
+    };
+
+    function startListening(){ recognition.start(); }
+
+    function addMessage(speaker, text){
+      chatBox.innerHTML+=`<p><b>${speaker}:</b> ${text}</p>`;
+      chatBox.scrollTop=chatBox.scrollHeight;
+      if(speaker!=="Rep") speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    }
+
+    async function startRoleplay(){
+      chatBox.innerHTML=""; currentIndex=0; repResponses=[];
+      const scenarioType=document.getElementById("scenario").value;
+      const difficulty=document.getElementById("difficulty").value;
+      if(!Object.keys(scenarios).length){
+        const res=await fetch("scenarios.json"); scenarios=await res.json();
+      }
+      currentScenario=[...scenarios[scenarioType][difficulty]];
+      currentScenario.forEach(line=>{
+        if(Array.isArray(line.text)) line.text=line.text[Math.floor(Math.random()*line.text.length)];
+      });
+      nextLine();
+    }
+
+    function nextLine(){
+      if(currentIndex<currentScenario.length){
+        let line=currentScenario[currentIndex]; let text=line.text;
+        addMessage(line.role, text);
+        currentIndex++;
+      } else { giveFeedback(); }
+    }
+
+    function giveFeedback(){
+      let feedback=""; let score={assumptive:0,financing:0,empathy:0,objections:0,completion:1};
+      if(repResponses.some(r=>r.toLowerCase().includes("schedule")||r.toLowerCase().includes("morning")||r.toLowerCase().includes("afternoon"))){
+        score.assumptive=1; feedback+="✅ Assumptive close used. ";
+      } else { feedback+="⚠️ Try to use an assumptive close. "; }
+
+      if(document.getElementById("scenario").value==="residential"){
+        if(repResponses.some(r=>r.toLowerCase().includes("payment")||r.toLowerCase().includes("monthly"))){
+          score.financing=1; feedback+="✅ Financing mentioned. ";
+        } else { feedback+="⚠️ Mention payment plans. "; }
+      }
+
+      if(repResponses.some(r=>r.toLowerCase().includes("sorry")||r.toLowerCase().includes("understand"))){
+        score.empathy=1; feedback+="✅ Empathy shown. ";
+      } else { feedback+="⚠️ Show empathy. "; }
+
+      if(repResponses.some(r=>r.toLowerCase().includes("warranty")||r.toLowerCase().includes("back our work"))){
+        score.objections=1; feedback+="✅ Objection handling solid. ";
+      } else { feedback+="⚠️ Improve objection handling. "; }
+
+      const totalScore=Object.values(score).reduce((a,b)=>a+b,0);
+      addMessage("Coach Feedback", feedback);
+      addMessage("Score", totalScore+"/5");
+      speechSynthesis.speak(feedback+" Your score is "+totalScore+" out of 5.");
+      results.push({date:new Date().toLocaleString(),total:totalScore,...score});
+    }
+
+    function exportCSV(){
+      let csv="Date,Total,Assumptive,Financing,Empathy,Objections,Completion\n";
+      results.forEach(r=>{
+        csv+=`${r.date},${r.total},${r.assumptive},${r.financing},${r.empathy},${r.objections},${r.completion}\n`;
+      });
+      const blob=new Blob([csv],{type:"text/csv"});
+      const url=window.URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url; a.download="training_results.csv"; a.click();
+      window.URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

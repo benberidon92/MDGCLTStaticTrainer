@@ -1,0 +1,39 @@
+{
+  "residential": {
+    "easy": [
+      { "role": "Customer", "text": "Hi, I need a window replaced in my living room." },
+      { "role": "Customer", "text": "How much will it cost?" },
+      { "role": "Coach", "text": "Remember to offer financing options." }
+    ],
+    "moderate": [
+      { "role": "Customer", "text": ["It’s really drafty in here.", "This old glass lets in too much heat."] },
+      { "role": "Customer", "text": "What’s the warranty like?" }
+    ],
+    "difficult": [
+      { "role": "Customer", "text": "I’ve had two quotes already and yours is higher." },
+      { "role": "Customer", "text": "I’ll think about it and call back." }
+    ]
+  },
+  "auto_cash": {
+    "easy": [
+      { "role": "Customer", "text": "My windshield cracked yesterday." }
+    ],
+    "moderate": [
+      { "role": "Customer", "text": "Is this cheaper if I pay cash?" }
+    ],
+    "difficult": [
+      { "role": "Customer", "text": "Another shop said they can do it today for less." }
+    ]
+  },
+  "auto_insurance": {
+    "easy": [
+      { "role": "Customer", "text": "My insurance told me to call you for a windshield replacement." }
+    ],
+    "moderate": [
+      { "role": "Customer", "text": "Do I have to pay anything out of pocket?" }
+    ],
+    "difficult": [
+      { "role": "Customer", "text": "My insurance prefers a different shop. Why should I go with you?" }
+    ]
+  }
+}
